@@ -1,0 +1,13 @@
+# executabil
+city_manager
+
+# obiecte compilare
+*.o
+
+# fișiere generate
+downtown/
+*.dat
+*.cfg
+
+# backup-uri editor
+*~
