@@ -1,4 +1,4 @@
-AI Usage Documentation – Phase 1 (varianta student)
+AI Usage Documentation – Phase 1
 
 Tool folosit: Claude (claude.ai) – asistent AI
 
@@ -6,7 +6,7 @@ Context: Comanda filter interpreteaza conditii de forma
 field:operator:value (ex: severity:>=:2) si le compara cu structura
 Report.
 
-Am folosit AI doar pentru: - parse_condition - match_condition
+Am folosit AI pentru: - parse_condition - match_condition
 
 Prompt 1 - parse_condition: Am cerut o functie care sparge stringul in 3
 parti. AI a folosit strtok.
@@ -24,4 +24,4 @@ buffer - time_t trebuie tratat cu grija - codul AI trebuie verificat
 manual
 
 Rezumat: parse_condition: AI + modificari match_condition: AI +
-modificari restul: scris de mine
+modificari
