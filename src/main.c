@@ -7,7 +7,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
-// Structura unui raport (fixed-size record) 
+// Structura unui raport 
 typedef struct {
     int    id;
     char   inspector[50];
