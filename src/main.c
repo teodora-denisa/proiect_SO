@@ -512,6 +512,51 @@ int do_filter(const char *zone, const char *role, const char *user, char **conds
   return 0;
 }
 
+// 8.REMOVE DISTRICT
+int do_remove_district(const char *zone, const char *role, const char *user) {
+    if (strcmp(role, "manager") != 0) {
+        printf("Permission denied: only manager can remove a district\n");
+        return 1;
+    }
+ 
+    if (!district_exists(zone)) return 1;
+ 
+    printf("Removing district directory: %s\n", zone);
+ 
+    pid_t pid = fork();
+    if (pid == -1) { perror("fork"); return 1; }
+ 
+    if (pid == 0) {
+        execl("/bin/rm", "rm", "-rf", zone, (char *)NULL);
+        perror("execl");
+        exit(1);
+    }
+ 
+    // Procesul parinte asteapta copilul
+    int status;
+    waitpid(pid, &status, 0);
+ 
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+        printf("rm -rf failed for district '%s'\n", zone);
+        return 1;
+    }
+ 
+    printf("District directory '%s' removed.\n", zone);
+ 
+    // Sterge symlink-ul
+    char lnk[150];
+    snprintf(lnk, sizeof(lnk), "active_reports-%s", zone);
+ 
+    if (unlink(lnk) == -1) {
+        if (errno != ENOENT) perror("unlink symlink");
+    } else {
+        printf("Symlink '%s' removed.\n", lnk);
+    }
+ 
+    printf("District '%s' fully removed by %s.\n", zone, user ? user : "?");
+    return 0;
+}
+
 // Main
 
 int main(int argc, char *argv[]) {
@@ -543,6 +588,8 @@ int main(int argc, char *argv[]) {
       cmd = "update_threshold";
     else if (!strcmp(argv[i], "--filter"))
       cmd = "filter";
+    else if (!strcmp(argv[i], "--remove_district"))
+      cmd = "remove_district";
     else if (zone == NULL && argv[i][0] != '-')
       zone = argv[i];
     else if (cmd && !strcmp(cmd, "update_threshold"))
@@ -563,6 +610,7 @@ int main(int argc, char *argv[]) {
   else if (!strcmp(cmd, "remove_report"))    return do_remove(zone, role, user, target_id);
   else if (!strcmp(cmd, "update_threshold")) return do_threshold(zone, role, user, tval);
   else if (!strcmp(cmd, "filter"))           return do_filter(zone, role, user, conds, nconds);
+  else if (!strcmp(cmd, "remove_district"))  return do_remove_district(zone, role, user);
   
   printf("Unknown command\n");
   return 1;
