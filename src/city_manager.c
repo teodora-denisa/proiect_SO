@@ -586,8 +586,10 @@ int main(int argc, char *argv[]) {
       cmd = "remove_report";
     else if (!strcmp(argv[i], "--update_threshold")) 
       cmd = "update_threshold";
-    else if (!strcmp(argv[i], "--filter"))
+    else if (!strcmp(argv[i], "--filter")) {
       cmd = "filter";
+      nconds = 0;
+    }
     else if (!strcmp(argv[i], "--remove_district"))
       cmd = "remove_district";
     else if (zone == NULL && argv[i][0] != '-')
@@ -596,7 +598,12 @@ int main(int argc, char *argv[]) {
       tval = atoi(argv[i]);
     else if (cmd && (!strcmp(cmd, "view") || !strcmp(cmd, "remove_report")))
       target_id = atoi(argv[i]);
+    else if (cmd && !strcmp(cmd, "filter") && argv[i][0] != '-') {
+        if (nconds < 8)
+        conds[nconds++] = argv[i];
+    }
   }
+  
   
   // PAS 2: verificare argumente
   printf("ROLE=%s USER=%s CMD=%s ZONE=%s\n", role ? role : "null", user ? user : "null", cmd ? cmd : "null", zone ? zone : "null");
