@@ -38,7 +38,6 @@ int main(void)
 {
   // daca exista MSG_FD -> scriem in pipe
   const char *fd_env = getenv("MSG_FD");
-  
   if (fd_env != NULL)
     {
       int fd = atoi(fd_env);
