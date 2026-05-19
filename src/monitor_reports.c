@@ -7,58 +7,112 @@
 
 #define PID_FILE ".monitor_pid"
 
-// Handler pentru SIGUSR1: un raport nou a fost adaugat
-void handle_sigusr1(int signo) {
-    char msg[] = "[monitor] SIGUSR1 received: a new report was added!\n";
-    write(STDOUT_FILENO, msg, sizeof(msg) - 1);
+static int out_fd = STDOUT_FILENO;
+
+static void write_msg(const char *type, const char *text)
+{
+    char buf[256];
+    int len = snprintf(buf, sizeof(buf), "%s:%s\n", type, text);
+
+    if (len > 0)
+    {
+        write(out_fd, buf, len);
+    }
 }
 
-// Handler pentru SIGINT: programul se termina
-void handle_sigint(int signo) {
-    char msg[] = "\n[monitor] SIGINT received. Shutting down...\n";
-    write(STDOUT_FILENO, msg, sizeof(msg) - 1);
+static void handle_sigusr1(int signo)
+{
+    (void)signo;
+    write_msg("REPORT", "SIGUSR1 received: a new report was added");
+}
 
-    // Stergem fisierul .monitor_pid
+static void handle_sigint(int signo)
+{
+    (void)signo;
+    write_msg("EXIT", "SIGINT received. Shutting down");
     unlink(PID_FILE);
-
-    char bye[] = "[monitor] .monitor_pid deleted. Goodbye!\n";
-    write(STDOUT_FILENO, bye, sizeof(bye) - 1);
     _exit(0);
 }
 
-int main() {
-    // Pas 1: scriem PID-ul nostru in .monitor_pid
-    int fd = open(PID_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd == -1) {
-        perror("open .monitor_pid");
+int main(void)
+{
+    const char *fd_env = getenv("MSG_FD");
+
+    if (fd_env != NULL)
+    {
+        int fd = atoi(fd_env);
+        if (fd > 2)
+        {
+            out_fd = fd;
+        }
+    }
+
+    int pid_fd = open(PID_FILE, O_RDONLY);
+
+    if (pid_fd != -1)
+    {
+        char pidbuf[32];
+        memset(pidbuf, 0, sizeof(pidbuf));
+
+        ssize_t n = read(pid_fd, pidbuf, sizeof(pidbuf) - 1);
+        close(pid_fd);
+
+        if (n > 0)
+        {
+            pid_t existing_pid = atoi(pidbuf);
+
+            if (existing_pid > 0 && kill(existing_pid, 0) == 0)
+            {
+                char errmsg[128];
+                snprintf(errmsg, sizeof(errmsg),
+                         "another monitor already running with PID %d",
+                         existing_pid);
+
+                write_msg("ERROR", errmsg);
+
+                if (out_fd > 2)
+                    close(out_fd);
+
+                return 1;
+            }
+        }
+    }
+
+    pid_fd = open(PID_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+
+    if (pid_fd == -1)
+    {
+        write_msg("ERROR", "cannot create .monitor_pid");
         return 1;
     }
-    char buf[32];
-    snprintf(buf, sizeof(buf), "%d\n", getpid());
-    write(fd, buf, strlen(buf));
-    close(fd);
 
-    printf("monitor_reports started (PID %d)\n", getpid());
-    printf("Waiting for signals... (SIGUSR1 = new report, SIGINT = exit)\n");
+    char pidstr[32];
+    snprintf(pidstr, sizeof(pidstr), "%d", getpid());
 
-    // Pas 2: instalam handlere cu sigaction (NU signal(), conform cerintei)
+    write(pid_fd, pidstr, strlen(pidstr));
+    close(pid_fd);
+
+    write_msg("INFO", "monitor started");
+    write_msg("INFO", "waiting for signals");
+
     struct sigaction sa;
 
-    // Handler SIGUSR1
     sa.sa_handler = handle_sigusr1;
     sigemptyset(&sa.sa_mask);
     sa.sa_flags = SA_RESTART;
+
     sigaction(SIGUSR1, &sa, NULL);
 
-    // Handler SIGINT
     sa.sa_handler = handle_sigint;
     sigemptyset(&sa.sa_mask);
-    sa.sa_flags = 0;   
+    sa.sa_flags = 0;
+
     sigaction(SIGINT, &sa, NULL);
 
-    // Pas 3: asteptam semnale la infinit
-    while (1) {
+    while (1)
+    {
         pause();
     }
+
     return 0;
 }
