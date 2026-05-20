@@ -64,9 +64,7 @@ int main(void)
             if (existing_pid > 0 && kill(existing_pid, 0) == 0)
             {
                 char errmsg[128];
-                snprintf(errmsg, sizeof(errmsg),
-                         "another monitor already running with PID %d",
-                         existing_pid);
+                snprintf(errmsg, sizeof(errmsg), "another monitor already running with PID %d", existing_pid);
 
                 write_msg("ERROR", errmsg);
 

@@ -63,9 +63,10 @@ static void run_hub_mon(void)
     }
     printf("[hub_mon] monitor has ended\n");
     fflush(stdout);
+    fclose(f);
 
     waitpid(pid, NULL, 0);
-    _exit(0);
+    exit(0);
 }
 
 // START MONITOR 
@@ -137,6 +138,7 @@ static void cmd_calculate_scores(char *district)
       printf("%s", line);
     }
   
+  fclose(f);
   waitpid(pid, NULL, 0);
 }
 
