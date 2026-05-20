@@ -60,8 +60,7 @@ void write_log(const char *zone, const char *role, const char *user, const char 
   strftime(tbuf, sizeof(tbuf), "%Y-%m-%d %H:%M:%S", localtime(&now));
   
   char line[300];
-  snprintf(line, sizeof(line), "[%s] role=%s user=%s action=%s\n",
-	   tbuf, role ? role : "?", user ? user : "?", action);
+  snprintf(line, sizeof(line), "[%s] role=%s user=%s action=%s\n", tbuf, role ? role : "?", user ? user : "?", action);
   write(fd, line, strlen(line));
   close(fd);
 }
@@ -175,8 +174,7 @@ void notify_monitor(const char *zone, const char *role, const char *user) {
   
   pid_t mpid = read_monitor_pid();
   if (mpid == -1) {
-    snprintf(line, sizeof(line),
-	     "[%s] role=%s user=%s action=notify_monitor STATUS=FAILED (no .monitor_pid or invalid PID)\n", tbuf, role ? role : "?", user ? user : "?");
+    snprintf(line, sizeof(line), "[%s] role=%s user=%s action=notify_monitor STATUS=FAILED (no .monitor_pid or invalid PID)\n", tbuf, role ? role : "?", user ? user : "?");
     printf("Monitor not found (.monitor_pid missing or invalid)\n");
   } else {
     if (kill(mpid, SIGUSR1) == -1) {
@@ -536,7 +534,7 @@ int do_remove_district(const char *zone, const char *role, const char *user) {
     int status;
     waitpid(pid, &status, 0);
  
-    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+    if (WIFEXITED(status) == 0 || WEXITSTATUS(status) != 0) {
         printf("rm -rf failed for district '%s'\n", zone);
         return 1;
     }
