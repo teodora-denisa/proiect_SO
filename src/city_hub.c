@@ -40,6 +40,7 @@ static void run_hub_mon(void)
       perror("exec monitor");
       _exit(1);
     }
+    
   
   // hub_mon 
   close(pfd[1]);
@@ -66,12 +67,13 @@ static void run_hub_mon(void)
     fclose(f);
 
     waitpid(pid, NULL, 0);
-    exit(0);
+    _exit(0);
 }
 
 // START MONITOR 
 static void cmd_start_monitor(void)
 {
+  unlink(".monitor_pid");
   if (hub_mon_pid != -1 && kill(hub_mon_pid, 0) == 0)
     {
       printf("[hub] monitor already running\n");
@@ -156,7 +158,18 @@ int main(void)
 	break;
       cmd[strcspn(cmd, "\n")] = 0;
       if (strcmp(cmd, "quit") == 0)
+      {
+       if (hub_mon_pid > 0)
+         {
+          printf("[hub] stopping monitor...\n");
+
+          kill(hub_mon_pid, SIGINT);
+          waitpid(hub_mon_pid, NULL, 0);
+        
+        }
+
 	break;
+      }
       if (strcmp(cmd, "start_monitor") == 0)
         {
 	  cmd_start_monitor();

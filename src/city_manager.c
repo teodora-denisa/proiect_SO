@@ -10,6 +10,9 @@
 #include <signal.h>
 #include <errno.h>
 
+//./city_manager --role manager --user teo --add_report timisoara
+
+
 // Structura unui raport 
 typedef struct {
   int id;
@@ -103,22 +106,28 @@ void verify_symlink(const char *zone) {
  */
 int parse_condition(const char *raw, char *field, char *op, char *value) {
   char buf[256];
-  strncpy(buf, raw, sizeof(buf) - 1);
-  buf[sizeof(buf) - 1] = '\0';
-  
-  char *tok = strtok(buf, ":");
-  if (!tok) return 0;
-  strncpy(field, tok, 49); field[49] = '\0';
-  
-  tok = strtok(NULL, ":");
-  if (!tok) return 0;
-  strncpy(op, tok, 9); op[9] = '\0';
-  
-  tok = strtok(NULL, "");
-  if (!tok) return 0;
-  strncpy(value, tok, 99); value[99] = '\0';
-  
-  return 1;
+    strncpy(buf, raw, sizeof(buf) - 1);
+    buf[sizeof(buf) - 1] = '\0';
+
+    char *p1 = strchr(buf, ':');
+    if (!p1) return 0;
+
+    char *p2 = strchr(p1 + 1, ':');
+    if (!p2) return 0;
+
+    *p1 = '\0';
+    *p2 = '\0';
+
+    strncpy(field, buf, 49);
+    field[49] = '\0';
+
+    strncpy(op, p1 + 1, 9);
+    op[9] = '\0';
+
+    strncpy(value, p2 + 1, 99);
+    value[99] = '\0';
+
+    return 1;
 }
 
 /*
@@ -138,11 +147,29 @@ static int cmp_num(long long a, long long b, const char *op) {
 
 // Ajuta filtrarea
 int match_condition(Report *r, const char *field, const char *op, const char *value) {
-  if (!strcmp(field, "severity"))  return cmp_num(r->severity,  atoi(value), op);
-  if (!strcmp(field, "timestamp")) return cmp_num(r->timestamp, atol(value), op);
-  if (!strcmp(field, "category"))  return cmp_num(strcmp(r->category,  value), 0, op);
-  if (!strcmp(field, "inspector")) return cmp_num(strcmp(r->inspector, value), 0, op);
-  return 0;
+ if (!strcmp(field, "severity"))
+    {
+        return cmp_num(r->severity, atoi(value), op);
+    }
+
+    if (!strcmp(field, "timestamp"))
+    {
+        return cmp_num(r->timestamp, atol(value), op);
+    }
+
+    if (!strcmp(field, "category"))
+    {
+        if (!strcmp(op, "==")) return strcmp(r->category, value) == 0;
+        if (!strcmp(op, "!=")) return strcmp(r->category, value) != 0;
+    }
+
+    if (!strcmp(field, "inspector"))
+    {
+        if (!strcmp(op, "==")) return strcmp(r->inspector, value) == 0;
+        if (!strcmp(op, "!=")) return strcmp(r->inspector, value) != 0;
+    }
+
+    return 0;
 }
 
 // Citeste PID-ul monitorului
@@ -445,6 +472,11 @@ int do_threshold(const char *zone, const char *role, const char *user, int tval)
   if (strcmp(role, "manager") != 0) { printf("Permission denied\n"); return 1; }
   if (tval == -1) { printf("Missing threshold\n"); return 1; }
 
+  if (tval < 1 || tval > 5) {
+    printf("Invalid threshold (must be 1-5)\n");
+    return 1;
+}
+
   if (!district_exists(zone)) return 1;
   
   char path[150];
@@ -593,10 +625,26 @@ int main(int argc, char *argv[]) {
     else if (zone == NULL && argv[i][0] != '-')
       zone = argv[i];
     else if (cmd && !strcmp(cmd, "update_threshold"))
-      tval = atoi(argv[i]);
+    {
+      char *s = argv[i];
+      if (s[0] == '\0') {
+            printf("Invalid threshold format\n");
+            return 1;
+        }
+      for (int j = 0; s[j] != '\0'; j++)
+     {
+        if (s[j] < '0' || s[j] > '9')
+        {
+            printf("Invalid threshold format\n");
+            return 1;
+        }
+     }
+
+    tval = atoi(s);
+    }
     else if (cmd && (!strcmp(cmd, "view") || !strcmp(cmd, "remove_report")))
       target_id = atoi(argv[i]);
-    else if (cmd && !strcmp(cmd, "filter") && argv[i][0] != '-') {
+    else if (cmd && !strcmp(cmd, "filter") && strchr(argv[i], ':') != NULL) {
         if (nconds < 8)
         conds[nconds++] = argv[i];
     }

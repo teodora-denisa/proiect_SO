@@ -60,3 +60,27 @@ Ce am înțeles:
 
 Concluzie:
 AI a fost folosit doar ca suport pentru înțelegerea conceptelor de procese și semnale. Implementarea finală, integrarea în proiect și testarea au fost făcute de mine, adaptate complet cerințelor din proiect.
+
+Phase 3
+
+În faza 3 am folosit AI mai ales pentru a înțelege mai bine conceptele de pipe-uri și redirecționarea file descriptorilor între procese.
+
+Unde am folosit AI:
+
+- explicații despre cum funcționează pipe()
+- diferența dintre dup2() și setenv()/getenv()
+- folosirea fdopen() pentru citirea din pipe cu fgets()
+- înțelegerea fluxului dintre procese: parent ↔ child
+- clarificări despre STDIN / STDOUT și file descriptorii 0, 1, 2
+
+Ce am implementat și adaptat eu:
+- integrarea funcționalității de monitorizare în programul city_hub
+- crearea comunicării dintre procesele hub_mon si monitor_reports
+- folosirea unui pipe() pentru transmiterea mesajelor de la monitor către hub
+- utilizarea dup2() pentru redirecționarea outputului programului scorer către pipe
+- transmiterea descriptorului de fișier către monitor folosind setenv() și getenv()
+- folosirea fdopen() și fgets() pentru citirea mai ușoară a mesajelor din pipe
+- afișarea mesajelor monitorului în timp real în terminal
+- verificarea existenței unui monitor deja pornit înainte de lansarea altuia
+- gestionarea corectă a proceselor copil și a închiderii descriptorilor nefolosiți
+- testarea separată a comunicării dintre toate programele implicate

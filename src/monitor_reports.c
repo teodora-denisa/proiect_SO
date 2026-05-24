@@ -30,6 +30,7 @@ static void handle_sigint(int signo)
 {
     (void)signo;
     write_msg("EXIT", "SIGINT received. Shutting down");
+    fflush(NULL);
     unlink(PID_FILE);
     _exit(0);
 }
